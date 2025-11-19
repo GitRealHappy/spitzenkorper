@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Psilocybin Fungi Taxonomy Explorer</title>
+  <style>
+    :root {
+      --bg: radial-gradient(circle at 20% 20%, #1f1147, #0b0f2b 40%, #050712 80%);
+      --card: rgba(255, 255, 255, 0.06);
+      --highlight: #a3ffb0;
+      --accent: #ff8fe7;
+      --text: #e6e6ff;
+      --muted: #9ea4c3;
+      --glass: rgba(255, 255, 255, 0.09);
+      --shadow: 0 15px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background: var(--bg);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      backdrop-filter: blur(3px);
+      padding: 0 1rem 4rem;
+    }
+
+    .starfield {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.6), transparent),
+        radial-gradient(1px 1px at 30% 80%, rgba(255, 255, 255, 0.5), transparent),
+        radial-gradient(2px 2px at 80% 30%, rgba(255, 255, 255, 0.3), transparent),
+        radial-gradient(1px 1px at 60% 60%, rgba(255, 255, 255, 0.5), transparent);
+      opacity: 0.5;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    header {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 1rem;
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: minmax(280px, 1fr) 280px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      header {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(255, 143, 231, 0.2), rgba(104, 230, 192, 0.2));
+      padding: 1.25rem 1.5rem;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: var(--shadow);
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      letter-spacing: -0.03em;
+    }
+
+    .tagline {
+      margin: 0 0 1rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.9rem;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      font-size: 0.95rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+      color: #f7f7ff;
+    }
+
+    .filters {
+      position: sticky;
+      top: 0.75rem;
+      z-index: 2;
+      padding: 1rem;
+      background: rgba(11, 15, 43, 0.75);
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      align-items: end;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 0.25rem;
+      letter-spacing: 0.01em;
+    }
+
+    input, select, button {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f5f6ff;
+      padding: 0.65rem 0.75rem;
+      font-size: 1rem;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      background: transparent;
+      box-shadow: none;
+    }
+
+    button {
+      cursor: pointer;
+      background: linear-gradient(135deg, #ff8fe7, #a3ffb0);
+      color: #0b0f2b;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: none;
+      box-shadow: 0 15px 40px rgba(255, 143, 231, 0.3);
+    }
+
+    .grid {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 1.5rem auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      position: relative;
+      border-radius: 16px;
+      padding: 1rem;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: transform 200ms ease, border-color 200ms ease;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(255, 143, 231, 0.15), transparent 40%),
+        radial-gradient(circle at 20% 80%, rgba(163, 255, 176, 0.15), transparent 40%);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      transform: translateY(-4px) scale(1.01);
+      border-color: rgba(163, 255, 176, 0.5);
+    }
+
+    .card h3 {
+      margin: 0 0 0.25rem;
+      font-size: 1.35rem;
+      letter-spacing: -0.01em;
+    }
+
+    .latin {
+      font-style: italic;
+      color: #cbd1ff;
+      margin-bottom: 0.25rem;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.75rem 0;
+    }
+
+    .meta span {
+      padding: 0.35rem 0.75rem;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      font-size: 0.9rem;
+      color: #e8eaff;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .potency {
+      display: inline-flex;
+      gap: 0.25rem;
+      align-items: center;
+    }
+
+    .potency-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #ff8fe7, #a3ffb0);
+      opacity: 0.4;
+    }
+
+    .potency-dot.active {
+      opacity: 1;
+      box-shadow: 0 0 10px rgba(255, 143, 231, 0.7);
+    }
+
+    .notes {
+      color: var(--muted);
+      line-height: 1.55;
+      margin: 0.5rem 0 0;
+    }
+
+    .taxonomy-bar {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .breadcrumb {
+      padding: 0.35rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 0.9rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      margin: 3rem 0;
+      color: var(--muted);
+    }
+
+    footer {
+      max-width: 1200px;
+      margin: 2.5rem auto 1rem;
+      padding: 1rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="starfield" aria-hidden="true"></div>
+  <header>
+    <div class="hero">
+      <div class="pill">🍄 The Psychedelic Mycota Atlas</div>
+      <h1>Explore the taxonomy of psilocybin-active fungi</h1>
+      <p class="tagline">
+        Drift through genera, compare potency, and trace ecological niches across the most well-known psilocybin-containing mushrooms.
+        Each card links a taxonomic breadcrumb from Family → Genus → Species, plus habitat notes to ground your field observations.
+      </p>
+    </div>
+    <div class="hero">
+      <p class="tagline"><strong>Filter &amp; learn:</strong> search by name, explore genera, and dial in potency to see how species relate.</p>
+      <div class="pill">⭐ Built for GitHub Pages — just open <code>index.html</code>.</div>
+    </div>
+  </header>
+
+  <section class="filters" aria-label="filter controls">
+    <div>
+      <label for="search">Search species or common name</label>
+      <input id="search" type="search" placeholder="e.g. cyanescens or liberty cap" />
+    </div>
+    <div>
+      <label for="genus">Genus</label>
+      <select id="genus">
+        <option value="all">All genera</option>
+      </select>
+    </div>
+    <div>
+      <label for="region">Region</label>
+      <select id="region">
+        <option value="all">Any region</option>
+      </select>
+    </div>
+    <div>
+      <label for="potency">Minimum potency (1-5)</label>
+      <input id="potency" type="range" min="1" max="5" value="1" />
+    </div>
+    <div>
+      <button id="reset" type="button">Reset filters</button>
+    </div>
+  </section>
+
+  <main class="grid" id="grid" aria-live="polite"></main>
+  <div class="empty-state" id="empty" hidden>No species match your filters—try easing the potency or clearing search terms.</div>
+
+  <footer>
+    Taxonomic data compiled from well-documented psilocybin-active genera. Potency scale is relative and generalized for learning — always cross-reference primary literature when studying mushrooms in the field.
+  </footer>
+
+  <script>
+    const species = [
+      {
+        genus: "Psilocybe",
+        species: "cubensis",
+        common: "Golden Teacher",
+        region: "Pan-tropical",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Dung & enriched soils",
+        notes: "A widely cultivated species with variable cap coloration; robust beginner-friendly morphology.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "semilanceata",
+        common: "Liberty Cap",
+        region: "Europe & North America",
+        potency: 4,
+        family: "Hymenogastraceae",
+        substrate: "Grassy pastures",
+        notes: "Iconic conical cap with a papilla; among the most widespread naturally occurring psilocybin mushrooms.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "cyanescens",
+        common: "Wavy Cap",
+        region: "Temperate coastal regions",
+        potency: 5,
+        family: "Hymenogastraceae",
+        substrate: "Wood chips & landscape mulch",
+        notes: "Distinct undulating cap margins and heavy blue bruising; potent and often urban-adjacent.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "azurescens",
+        common: "Flying Saucer",
+        region: "Pacific Northwest",
+        potency: 5,
+        family: "Hymenogastraceae",
+        substrate: "Coastal dune wood debris",
+        notes: "Produces dense caramel caps; famed for very high psilocybin and psilocin content.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "mexicana",
+        common: "Teonanácatl",
+        region: "Mesoamerica",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Humid pastures",
+        notes: "Historically significant in Mazatec ritual; forms sclerotia in some strains.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "baeocystis",
+        common: "Bluebell",
+        region: "Pacific Northwest",
+        potency: 4,
+        family: "Hymenogastraceae",
+        substrate: "Wood chips & lawns",
+        notes: "Bruises dark blue-green; caps often gelatinous with age and a rippled margin.",
+      },
+      {
+        genus: "Panaeolus",
+        species: "cyanescens",
+        common: "Blue Meanie",
+        region: "Tropical & subtropical",
+        potency: 4,
+        family: "Bolbitiaceae",
+        substrate: "Dung",
+        notes: "Thin, fragile fruiting bodies with mottled dark spores; strong bluing reaction along the stem.",
+      },
+      {
+        genus: "Panaeolus",
+        species: "tropicalis",
+        common: "Tropical Copelandia",
+        region: "Tropics",
+        potency: 3,
+        family: "Bolbitiaceae",
+        substrate: "Dung",
+        notes: "Paler caps than P. cyanescens; gills densely mottled as spores mature.",
+      },
+      {
+        genus: "Gymnopilus",
+        species: "luteus",
+        common: "Yellow Gym",
+        region: "Temperate forests",
+        potency: 2,
+        family: "Hymenogastraceae",
+        substrate: "Dead hardwood",
+        notes: "Large, clustered growth with rusty-orange spores; bitter taste deters foraging.",
+      },
+      {
+        genus: "Gymnopilus",
+        species: "junonius",
+        common: "Laughing Gym",
+        region: "Worldwide",
+        potency: 1,
+        family: "Hymenogastraceae",
+        substrate: "Hardwood stumps",
+        notes: "Impressive golden caps up to dinner-plate size; variable psilocybin presence reported.",
+      },
+      {
+        genus: "Pluteus",
+        species: "salicinus",
+        common: "Willow Shield",
+        region: "Europe & North America",
+        potency: 2,
+        family: "Pluteaceae",
+        substrate: "Dead willow & poplar",
+        notes: "Blue bruising on the stipe with gray-brown caps; grows on decaying wood rather than soil.",
+      },
+      {
+        genus: "Inocybe",
+        species: "aeruginascens",
+        common: "Turquoise Fiberhead",
+        region: "Europe",
+        potency: 3,
+        family: "Inocybaceae",
+        substrate: "Deciduous leaf litter",
+        notes: "Fibrous cap with copper-green bruising; contains both psilocybin and psilocin.",
+      },
+      {
+        genus: "Conocybe",
+        species: "cyanopus",
+        common: "Blue-foot Conocybe",
+        region: "Temperate lawns",
+        potency: 2,
+        family: "Bolbitiaceae",
+        substrate: "Grassy soils",
+        notes: "Delicate, tawny cap with slender stem that blues at the base; tiny but notable.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "subaeruginosa",
+        common: "Australian Woodlover",
+        region: "Australia & New Zealand",
+        potency: 4,
+        family: "Hymenogastraceae",
+        substrate: "Wood chips & eucalyptus debris",
+        notes: "Violet-toned stems with caramel caps; key species of southern hemisphere wood-chip habitats.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "tampanensis",
+        common: "Philosopher's Stone",
+        region: "Florida & Europe (cultivated)",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Sandy soils & grasses",
+        notes: "Renowned for producing dense sclerotia; fruiting bodies are small and rare in the wild.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "hoogshagenii",
+        common: "Corrido",
+        region: "Mexico",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Humid pastures",
+        notes: "Slender stems with an acute nipple on the cap; features in Mazatec traditions alongside P. mexicana.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "aztecorum",
+        common: "Aztec Sacred",
+        region: "Mexico highlands",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Montane soils",
+        notes: "Prefers high elevations and conifer litter; notable for darker gills and strong bluing.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "zapotecorum",
+        common: "Zapotec Weaver",
+        region: "Mesoamerica",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Riparian wood debris",
+        notes: "Tall, slim mushrooms with hygrophanous caps; revered in Oaxacan ethnomycology.",
+      },
+      {
+        genus: "Panaeolus",
+        species: "foenisecii",
+        common: "Mower's Mushroom (trace activity)",
+        region: "Lawns worldwide",
+        potency: 1,
+        family: "Bolbitiaceae",
+        substrate: "Lawns & grassy soils",
+        notes: "Contains little to no psilocybin but often confused with active species; included for comparison.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "cyanofibrillosa",
+        common: "Blue-haired Psilocybe",
+        region: "Pacific Northwest",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Driftwood & alder debris",
+        notes: "Displays silky fibrils on the cap and subtle blue bruising; inhabits river floodplains.",
+      },
+      {
+        genus: "Psilocybe",
+        species: "caerulescens",
+        common: "Landslide Mushroom",
+        region: "Mexico & southeastern US",
+        potency: 3,
+        family: "Hymenogastraceae",
+        substrate: "Disturbed clay soils",
+        notes: "Historically used in curanderismo; thrives on landslides and roadcuts during summer rains.",
+      },
+    ];
+
+    const searchInput = document.getElementById("search");
+    const genusSelect = document.getElementById("genus");
+    const regionSelect = document.getElementById("region");
+    const potencyInput = document.getElementById("potency");
+    const grid = document.getElementById("grid");
+    const empty = document.getElementById("empty");
+    const resetBtn = document.getElementById("reset");
+
+    function populateFilters() {
+      const genera = Array.from(new Set(species.map((s) => s.genus))).sort();
+      const regions = Array.from(new Set(species.map((s) => s.region))).sort();
+
+      genera.forEach((g) => {
+        const option = document.createElement("option");
+        option.value = g;
+        option.textContent = g;
+        genusSelect.appendChild(option);
+      });
+
+      regions.forEach((r) => {
+        const option = document.createElement("option");
+        option.value = r;
+        option.textContent = r;
+        regionSelect.appendChild(option);
+      });
+    }
+
+    function renderCards(list) {
+      grid.innerHTML = "";
+      list.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "card";
+
+        const taxonomyBar = document.createElement("div");
+        taxonomyBar.className = "taxonomy-bar";
+        [item.family, item.genus, item.species].forEach((rank, index) => {
+          const crumb = document.createElement("div");
+          crumb.className = "breadcrumb";
+          crumb.textContent = index === 0 ? `Family: ${rank}` : rank;
+          taxonomyBar.appendChild(crumb);
+        });
+
+        const title = document.createElement("h3");
+        title.textContent = item.common;
+        const latin = document.createElement("div");
+        latin.className = "latin";
+        latin.textContent = `${item.genus} ${item.species}`;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        const region = document.createElement("span");
+        region.textContent = item.region;
+        const substrate = document.createElement("span");
+        substrate.textContent = item.substrate;
+        const potency = document.createElement("span");
+        potency.className = "potency";
+        potency.setAttribute("aria-label", `Potency ${item.potency} out of 5`);
+        potency.innerHTML =
+          "Potency: " +
+          Array.from({ length: 5 }, (_, i) => `<span class=\"potency-dot ${i < item.potency ? "active" : ""}\"></span>`).join("");
+
+        meta.append(region, substrate, potency);
+
+        const notes = document.createElement("p");
+        notes.className = "notes";
+        notes.textContent = item.notes;
+
+        card.append(taxonomyBar, title, latin, meta, notes);
+        grid.appendChild(card);
+      });
+
+      empty.hidden = list.length !== 0;
+    }
+
+    function filterSpecies() {
+      const term = searchInput.value.trim().toLowerCase();
+      const genus = genusSelect.value;
+      const region = regionSelect.value;
+      const potency = Number(potencyInput.value);
+
+      const filtered = species.filter((s) => {
+        const matchesText = term
+          ? `${s.genus} ${s.species} ${s.common}`.toLowerCase().includes(term)
+          : true;
+        const matchesGenus = genus === "all" || s.genus === genus;
+        const matchesRegion = region === "all" || s.region === region;
+        const matchesPotency = s.potency >= potency;
+        return matchesText && matchesGenus && matchesRegion && matchesPotency;
+      });
+
+      renderCards(filtered);
+    }
+
+    function resetFilters() {
+      searchInput.value = "";
+      genusSelect.value = "all";
+      regionSelect.value = "all";
+      potencyInput.value = 1;
+      renderCards(species);
+    }
+
+    searchInput.addEventListener("input", filterSpecies);
+    genusSelect.addEventListener("change", filterSpecies);
+    regionSelect.addEventListener("change", filterSpecies);
+    potencyInput.addEventListener("input", filterSpecies);
+    resetBtn.addEventListener("click", resetFilters);
+
+    populateFilters();
+    renderCards(species);
+  </script>
+</body>
+</html>
